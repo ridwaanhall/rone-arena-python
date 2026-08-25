@@ -3,7 +3,8 @@
 `rone-arena` is the community Python SDK for the [Rone Arena API](https://arena.rone.dev) — an
 unofficial, community-maintained data API for the game Mobile Legends: Bang Bang.
 
-- API base: `https://arena.rone.dev/api`
+- Default base: `https://arena-hv.fastapicloud.dev/api` (high-volume host)
+- Standard base: `https://arena.rone.dev/api`
 - API docs: `https://arena.rone.dev/api/docs`
 - Client groups: `academy`, `heroes`, `user`, `addon`
 
@@ -46,7 +47,8 @@ the client class, and the hero namespace differ.
 | `MlbbClient` | `HeroesClient` |
 | `client.mlbb.heroes(...)` | `client.heroes.heroes(...)` |
 
-The default base URL also moved from `openmlbb.fastapicloud.dev` to `arena.rone.dev`.
+The default base URL also moved from `openmlbb.fastapicloud.dev` to the renamed
+high-volume host `arena-hv.fastapicloud.dev`.
 
 ## Endpoint Coverage
 
@@ -80,10 +82,39 @@ print(hero_list)
 print(wr_calc)
 ```
 
-## Pointing at a different host
+## Handling downtime (HTTP 503)
+
+The API returns `503` while it is in maintenance mode or shedding load, and names a host to try
+instead. The SDK raises `ServiceUnavailableError` for that case, with the suggested host already
+parsed out:
 
 ```python
-client = RoneArena(base_url="https://arena-hv.fastapicloud.dev/api", timeout=30)
+from rone_arena import RoneArena, RoneArenaError, ServiceUnavailableError
+
+client = RoneArena()
+
+try:
+    heroes = client.heroes.heroes(size=5)
+except ServiceUnavailableError as exc:
+    print(exc)                       # includes the alternative endpoint
+    print(exc.status_code)           # 503
+    if exc.alternative_endpoint:     # fail over to the host the API suggested
+        client = RoneArena(base_url=f"{exc.alternative_endpoint}/api")
+        heroes = client.heroes.heroes(size=5)
+except RoneArenaError as exc:
+    print("request failed:", exc)
+```
+
+`ServiceUnavailableError` subclasses `RoneArenaError`, so existing `except RoneArenaError` blocks
+keep catching it. Order the handlers as above if you want to treat downtime specially.
+`alternative_endpoint` is `None` when the response body does not name one.
+
+## Pointing at a different host
+
+The SDK defaults to the high-volume host. To use the standard host instead:
+
+```python
+client = RoneArena(base_url="https://arena.rone.dev/api", timeout=30)
 ```
 
 ## User-Agent

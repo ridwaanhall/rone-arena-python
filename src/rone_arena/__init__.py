@@ -7,6 +7,7 @@ from rone_arena.client import (
     HeroesClient,
     RoneArena,
     RoneArenaError,
+    ServiceUnavailableError,
     UserClient,
 )
 
@@ -14,6 +15,7 @@ __all__ = [
     "__version__",
     "RoneArena",
     "RoneArenaError",
+    "ServiceUnavailableError",
     "AcademyClient",
     "HeroesClient",
     "UserClient",

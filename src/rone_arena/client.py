@@ -6,7 +6,7 @@ from typing import Any
 import requests
 
 
-DEFAULT_BASE_URL = "https://arena.rone.dev/api"
+DEFAULT_BASE_URL = "https://arena-hv.fastapicloud.dev/api"
 DEFAULT_TIMEOUT = 45
 DEFAULT_USER_AGENT = "RoneAI-RoneArena-Python-SDK"
 
@@ -18,6 +18,48 @@ class RoneArenaError(Exception):
         super().__init__(message)
         self.status_code = status_code
         self.payload = payload
+
+
+class ServiceUnavailableError(RoneArenaError):
+    """Raised when the API returns 503.
+
+    The API answers with 503 while it is in maintenance mode or shedding load,
+    and names an alternative host to try in the response body. That host is
+    exposed here as ``alternative_endpoint`` so callers can fail over without
+    parsing the payload themselves.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        status_code: int | None = None,
+        payload: Any = None,
+        alternative_endpoint: str | None = None,
+    ) -> None:
+        super().__init__(message, status_code=status_code, payload=payload)
+        self.alternative_endpoint = alternative_endpoint
+
+
+def _extract_service_unavailable(payload: Any) -> tuple[str, str | None]:
+    """Pull the message and alternative host out of a 503 body, defensively."""
+    message = "Rone Arena API is temporarily unavailable (HTTP 503)."
+    alternative: str | None = None
+
+    if isinstance(payload, dict):
+        raw_message = payload.get("message")
+        if isinstance(raw_message, str) and raw_message.strip():
+            message = raw_message.strip()
+
+        details = payload.get("details")
+        if isinstance(details, dict):
+            raw_alternative = details.get("alternative_endpoint")
+            if isinstance(raw_alternative, str) and raw_alternative.strip():
+                alternative = raw_alternative.strip()
+
+    if alternative:
+        message = f"{message} Alternative endpoint: {alternative}"
+
+    return message, alternative
 
 
 @dataclass(slots=True)
@@ -60,6 +102,15 @@ class _Transport:
             payload: Any = response.json()
         except ValueError:
             payload = {"raw": response.text}
+
+        if response.status_code == 503:
+            message, alternative = _extract_service_unavailable(payload)
+            raise ServiceUnavailableError(
+                message=message,
+                status_code=response.status_code,
+                payload=payload,
+                alternative_endpoint=alternative,
+            )
 
         if not response.ok:
             raise RoneArenaError(
@@ -243,7 +294,10 @@ class AddonClient:
 
 
 class RoneArena:
-    """Community Python SDK for the Rone Arena API (https://arena.rone.dev/api)."""
+    """Community Python SDK for the Rone Arena API (https://arena.rone.dev).
+
+    Defaults to the high-volume host; pass base_url= to target another.
+    """
 
     def __init__(
         self,
