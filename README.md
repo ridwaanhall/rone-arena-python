@@ -50,6 +50,10 @@ the client class, and the hero namespace differ.
 The default base URL also moved from `openmlbb.fastapicloud.dev` to the renamed
 high-volume host `arena-hv.fastapicloud.dev`.
 
+Versioning restarted at `1.0.0` with the rebrand, so it now tracks the Rone Arena API rather than
+continuing the MLBB-era 4.x line. `rone-arena 4.2.0` was a one-off first upload under the new name
+and has been yanked; pin `rone-arena>=1.0.0`.
+
 ## Endpoint Coverage
 
 The SDK follows the same route coverage as the API routers:
