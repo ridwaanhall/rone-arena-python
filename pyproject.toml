@@ -1,0 +1,40 @@
+[project]
+name = "rone-arena"
+dynamic = ["version"]
+description = "Community Python SDK for the Rone Arena API"
+readme = "README.md"
+license = { text = "BSD-3-Clause" }
+authors = [
+    { name = "ridwaanhall" }
+]
+requires-python = ">=3.10"
+
+dependencies = [
+    "requests>=2.32.0,<3",
+]
+
+[project.urls]
+Homepage = "https://arena.rone.dev"
+Documentation = "https://arena.rone.dev/api/docs"
+Repository = "https://github.com/ridwaanhall/rone-arena-python"
+Issues = "https://github.com/ridwaanhall/rone-arena-python/issues"
+
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.dynamic]
+version = { attr = "rone_arena._version.__version__" }
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["rone_arena*"]
+
+[dependency-groups]
+dev = [
+    "build>=1.3.0",
+    "pytest==9.0.3",
+]
