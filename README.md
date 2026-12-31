@@ -3,8 +3,7 @@
 `rone-arena` is the community Python SDK for the [Rone Arena API](https://arena.rone.dev) — an
 unofficial, community-maintained data API for the game Mobile Legends: Bang Bang.
 
-- Default base: `https://arena-hv.fastapicloud.dev/api` (high-volume host)
-- Standard base: `https://arena.rone.dev/api`
+- Address: `https://arena.rone.dev/api`
 - API docs: `https://arena.rone.dev/api/docs`
 - Client groups: `academy`, `heroes`, `user`, `addon`
 
@@ -30,6 +29,17 @@ print(academy_roles)
 print(win_rate)
 ```
 
+## API key
+
+From **1 February 2027** the API asks every app for a key. Keys are free: see "Rate limit" in the [terms](https://github.com/ridwaanhall/rone-arena-api/blob/main/HOSTED_API_TERMS.md).
+Set it in the environment, so it never ends up in your code:
+
+```bash
+export RONE_ARENA_API_KEY="your key"
+```
+
+or pass it yourself: `RoneArena(api_key=...)`. Keep it on your server, never in a page or an app people download.
+
 Every SDK method returns API JSON as a Python dictionary.
 
 ## Migrating from `OpenMLBB`
@@ -47,8 +57,7 @@ the client class, and the hero namespace differ.
 | `MlbbClient` | `HeroesClient` |
 | `client.mlbb.heroes(...)` | `client.heroes.heroes(...)` |
 
-The default base URL also moved from `openmlbb.fastapicloud.dev` to the renamed
-high-volume host `arena-hv.fastapicloud.dev`.
+The `*.fastapicloud.dev` addresses are gone. Version 1.1.0 and later use `arena.rone.dev`; earlier versions no longer work.
 
 Versioning restarted at `1.0.0` with the rebrand, so it now tracks the Rone Arena API rather than
 continuing the MLBB-era 4.x line. `rone-arena 4.2.0` was a one-off first upload under the new name
@@ -115,10 +124,10 @@ keep catching it. Order the handlers as above if you want to treat downtime spec
 
 ## Pointing at a different host
 
-The SDK defaults to the high-volume host. To use the standard host instead:
+To use your own copy of the API:
 
 ```python
-client = RoneArena(base_url="https://arena.rone.dev/api", timeout=30)
+client = RoneArena(base_url="http://127.0.0.1:8000/api", timeout=30)
 ```
 
 ## User-Agent
