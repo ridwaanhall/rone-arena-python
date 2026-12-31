@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from typing import Any
 
 import requests
 
 
-DEFAULT_BASE_URL = "https://arena-hv.fastapicloud.dev/api"
+DEFAULT_BASE_URL = "https://arena.rone.dev/api"
 DEFAULT_TIMEOUT = 45
 DEFAULT_USER_AGENT = "RoneAI-RoneArena-Python-SDK"
+API_KEY_VARIABLE = "RONE_ARENA_API_KEY"
 
 
 class RoneArenaError(Exception):
@@ -68,6 +70,7 @@ class _Transport:
     timeout: int
     user_agent: str
     session: requests.Session
+    api_key: str | None = None
 
     def request(
         self,
@@ -83,6 +86,8 @@ class _Transport:
             "User-Agent": self.user_agent,
             "Accept": "application/json",
         }
+        if self.api_key:
+            headers["X-API-Key"] = self.api_key
         if jwt:
             headers["Authorization"] = f"Bearer {jwt}"
 
@@ -296,7 +301,8 @@ class AddonClient:
 class RoneArena:
     """Community Python SDK for the Rone Arena API (https://arena.rone.dev).
 
-    Defaults to the high-volume host; pass base_url= to target another.
+    Pass your API key as api_key=, or set the RONE_ARENA_API_KEY environment variable.
+    The API asks every app for a key from 1 February 2027; keys are free.
     """
 
     def __init__(
@@ -305,6 +311,7 @@ class RoneArena:
         timeout: int = DEFAULT_TIMEOUT,
         user_agent: str = DEFAULT_USER_AGENT,
         session: requests.Session | None = None,
+        api_key: str | None = None,
     ) -> None:
         active_session = session or requests.Session()
         self._transport = _Transport(
@@ -312,6 +319,7 @@ class RoneArena:
             timeout=timeout,
             user_agent=user_agent,
             session=active_session,
+            api_key=api_key or os.environ.get(API_KEY_VARIABLE) or None,
         )
 
         self.academy = AcademyClient(self._transport)
